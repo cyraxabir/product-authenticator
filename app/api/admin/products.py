@@ -89,7 +89,7 @@ def _generate_qr_zip(plaintext_codes: list[str], csv_content: str, base_url: str
 @router.post("/batches")
 async def create_batch(
     data: BatchCreate,
-    base_url: str = "http://localhost:8000/scan",
+    base_url: str = "http://localhost:9000/scan",
     tenant: Tenant = Depends(get_current_tenant),
     db: AsyncSession = Depends(get_db),
 ):

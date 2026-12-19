@@ -65,6 +65,9 @@ app = FastAPI(
     title="Product Authentication API",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 app.add_middleware(
@@ -101,16 +104,6 @@ async def admin_panel():
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_panel_alt():
     return FileResponse(str(STATIC_DIR / "admin.html"))
-
-
-@app.get("/scan/{code:path}", response_class=HTMLResponse)
-async def scan_page(code: str):
-    return FileResponse(str(STATIC_DIR / "scan.html"))
-
-
-@app.get("/scan", response_class=HTMLResponse)
-async def scan_page_no_code():
-    return FileResponse(str(STATIC_DIR / "scan.html"))
 
 
 if __name__ == "__main__":

@@ -8,8 +8,7 @@ Multi-tenant B2B SaaS API for product authentication via QR codes. Companies enr
 docker compose up --build
 # API: http://localhost:8000
 # Admin Panel: http://localhost:8000/
-# Scan Page: http://localhost:8000/scan/{code}
-# API Docs: http://localhost:8000/docs
+# Scan Page: http://localhost:9000/scan/{code}
 ```
 
 ## How It Works
@@ -44,8 +43,8 @@ The QR encodes the full verification URL. The scan page automatically extracts t
 
 | URL | Description |
 |---|---|
-| `GET /` | Admin Panel (login with API key) |
-| `GET /scan/{code}` | Consumer scan page (auto-verifies) |
+| `GET /` (port `8000`) | Admin Panel (login with API key) |
+| `GET /scan/{code}` (port `9000`) | Consumer scan page (auto-verifies) |
 | `GET /health` | Health check |
 
 ### Admin API (authenticated via `X-API-Key`)

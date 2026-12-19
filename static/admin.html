@@ -170,7 +170,7 @@
                         </div>
                         <div class="form-group">
                             <label>QR Base URL</label>
-                            <input type="text" id="qrBaseUrl" placeholder="e.g. https://yourdomain.com/scan">
+                            <input type="text" id="qrBaseUrl" placeholder="e.g. http://localhost:9000/scan">
                             <span class="hint">QR codes will encode: base_url/PREFIX.token</span>
                         </div>
                     </div>
@@ -397,7 +397,7 @@
             const manufacture_date = document.getElementById('batchDate').value;
             const quantity = parseInt(document.getElementById('batchQty').value);
             const code_prefix = document.getElementById('codePrefix').value.trim();
-            const base_url = document.getElementById('qrBaseUrl').value.trim() || window.location.origin + '/scan';
+            const base_url = document.getElementById('qrBaseUrl').value.trim() || `${window.location.protocol}//${window.location.hostname}:9000/scan`;
 
             if (!product_id || !batch_number || !manufacture_date || !quantity || !code_prefix) {
                 return showAlert('batchAlert', 'Fill in all fields including Code Prefix', 'error');

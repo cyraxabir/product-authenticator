@@ -63,5 +63,27 @@ services:
         limits:
           memory: 1G
 
+  scan:
+    build: .
+    ports:
+      - "9000:9000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/authenticator
+      REDIS_URL: redis://redis:6379/0
+      RATE_LIMIT_PER_MINUTE: 20
+      HMAC_MASTER_SECRET: change-me-in-production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    command: uvicorn app.scan_app:app --host 0.0.0.0 --port 9000 --workers 2 --loop uvloop --http httptools
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
 volumes:
   pgdata:
