@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from redis.asyncio import Redis
@@ -69,13 +69,14 @@ async def scan_home():
     return FileResponse(str(STATIC_DIR / "scan.html"))
 
 
-@app.get("/scan/{code:path}", response_class=HTMLResponse)
+@app.get("/scan")
+@app.get("/scan/{rest:path}")
+async def scan_prefix_disabled(rest: str = ""):
+    raise HTTPException(status_code=404, detail="Not found")
+
+
+@app.get("/{code:path}", response_class=HTMLResponse)
 async def scan_page(code: str):
-    return FileResponse(str(STATIC_DIR / "scan.html"))
-
-
-@app.get("/scan", response_class=HTMLResponse)
-async def scan_page_no_code():
     return FileResponse(str(STATIC_DIR / "scan.html"))
 
 

@@ -64,9 +64,8 @@
         }
 
         function getCodeFromPath() {
-            const path = window.location.pathname;
-            const parts = path.split('/scan/');
-            if (parts.length === 2) return decodeURIComponent(parts[1]);
+            const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+            if (path) return decodeURIComponent(path);
             return null;
         }
 
