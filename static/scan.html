@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Verify Product</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f0f2f5; }
+        .container { width: 100%; max-width: 420px; padding: 1rem; }
+        .card { background: white; border-radius: 16px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; }
+        .spinner { width: 56px; height: 56px; margin: 0 auto 1.5rem; position: relative; }
+        .spinner::before, .spinner::after { content: ''; position: absolute; border-radius: 50%; }
+        .spinner::before { width: 100%; height: 100%; border: 4px solid #e8e8e8; }
+        .spinner::after { width: 100%; height: 100%; border: 4px solid transparent; border-top-color: #4361ee; animation: spin 1s cubic-bezier(0.5,0,0.5,1) infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .pulse { animation: pulse 1.5s ease-in-out infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .icon { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 2.5rem; }
+        .icon-genuine { background: #d4edda; color: #155724; }
+        .icon-used { background: #fff3cd; color: #856404; }
+        .icon-invalid { background: #f8d7da; color: #721c24; }
+        .icon-error { background: #e8e8e8; color: #555; }
+        h1 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+        .subtitle { color: #777; font-size: 0.9rem; margin-bottom: 1rem; }
+        .detail { text-align: left; background: #f8f9fa; border-radius: 8px; padding: 1rem; margin-top: 1rem; font-size: 0.85rem; }
+        .detail-row { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid #eee; }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-label { font-weight: 600; color: #555; }
+        .detail-value { color: #1a1a2e; }
+        .btn-retry { margin-top: 1.5rem; padding: 0.75rem 2rem; background: #4361ee; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .btn-retry:hover { background: #3a56d4; }
+        .manual-input { margin-top: 1rem; }
+        .manual-input input { width: 100%; padding: 0.75rem; border: 1.5px solid #ddd; border-radius: 8px; font-size: 1rem; text-align: center; }
+        .scan-ts { font-size: 0.8rem; color: #999; margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div id="loading">
+                <div class="spinner"></div>
+                <h1>Verifying product...</h1>
+                <p class="subtitle pulse">Please wait</p>
+            </div>
+            <div id="result" class="hidden"></div>
+            <div id="error" class="hidden"></div>
+            <div id="manualEntry" class="hidden">
+                <h1>Enter code manually</h1>
+                <p class="subtitle">Type the code from your product label</p>
+                <div class="manual-input">
+                    <input type="text" id="manualCode" placeholder="e.g. WIDGETSaB3xK9mNpQ2r" autofocus>
+                    <button class="btn-retry" onclick="verifyManual()" style="margin-top:0.75rem;width:100%">Verify</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE = window.location.origin;
+
+        function getQueryParam(name) {
+            return new URLSearchParams(window.location.search).get(name);
+        }
+
+        function getCodeFromPath() {
+            const path = window.location.pathname;
+            const parts = path.split('/scan/');
+            if (parts.length === 2) return decodeURIComponent(parts[1]);
+            return null;
+        }
+
+        async function verify(code) {
+            if (!code) {
+                showError('No code found', 'No verification code was provided. You can enter it manually.');
+                return;
+            }
+            try {
+                const r = await fetch(`${BASE}/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const data = await r.json();
+                showResult(data);
+            } catch (e) {
+                showError('Connection error', 'Could not reach the verification server. Check your internet connection.');
+            }
+        }
+
+        function showResult(data) {
+            document.getElementById('loading').classList.add('hidden');
+            const el = document.getElementById('result');
+            el.classList.remove('hidden');
+
+            if (data.result === 'genuine') {
+                el.innerHTML = `
+                    <div class="icon icon-genuine">&#10003;</div>
+                    <h1 style="color:#155724">Genuine Product</h1>
+                    <p class="subtitle">This product has been verified as authentic.</p>
+                    <div class="detail">
+                        <div class="detail-row"><span class="detail-label">Product</span><span class="detail-value">${esc(data.product.name)}</span></div>
+                        <div class="detail-row"><span class="detail-label">SKU</span><span class="detail-value">${esc(data.product.sku)}</span></div>
+                        ${data.product.category ? `<div class="detail-row"><span class="detail-label">Category</span><span class="detail-value">${esc(data.product.category)}</span></div>` : ''}
+                        <div class="detail-row"><span class="detail-label">Batch</span><span class="detail-value">${esc(data.batch.batch_number)}</span></div>
+                        <div class="detail-row"><span class="detail-label">Manufactured</span><span class="detail-value">${esc(data.batch.manufacture_date)}</span></div>
+                    </div>
+                    <p class="scan-ts">Scanned at ${new Date().toLocaleString()}</p>
+                `;
+            } else if (data.result === 'already_used') {
+                el.innerHTML = `
+                    <div class="icon icon-used">!</div>
+                    <h1 style="color:#856404">Code Already Used</h1>
+                    <p class="subtitle">This verification code has already been scanned.</p>
+                    ${data.first_scanned_at ? `<p style="font-size:0.85rem;color:#999">First scanned: ${new Date(data.first_scanned_at).toLocaleString()}</p>` : ''}
+                    <p class="scan-ts">If you believe this is an error, contact the product manufacturer.</p>
+                `;
+            } else {
+                el.innerHTML = `
+                    <div class="icon icon-invalid">&#10007;</div>
+                    <h1 style="color:#721c24">Invalid Code</h1>
+                    <p class="subtitle">This verification code is not recognized.</p>
+                    <p class="scan-ts">Check the code and try again, or contact the product manufacturer.</p>
+                    <button class="btn-retry" onclick="showManual()">Enter Code Manually</button>
+                `;
+            }
+        }
+
+        function showError(title, msg) {
+            document.getElementById('loading').classList.add('hidden');
+            const el = document.getElementById('error');
+            el.classList.remove('hidden');
+            el.innerHTML = `
+                <div class="icon icon-error">?</div>
+                <h1>${esc(title)}</h1>
+                <p class="subtitle">${esc(msg)}</p>
+                <button class="btn-retry" onclick="reset()">Try Again</button>
+                <button class="btn-retry" style="background:#e8e8e8;color:#333;margin-left:0.5rem" onclick="showManual()">Enter Code Manually</button>
+            `;
+        }
+
+        function showManual() {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('error').classList.add('hidden');
+            document.getElementById('result').classList.add('hidden');
+            document.getElementById('manualEntry').classList.remove('hidden');
+        }
+
+        function verifyManual() {
+            const code = document.getElementById('manualCode').value.trim();
+            if (code) {
+                document.getElementById('manualEntry').classList.add('hidden');
+                document.getElementById('loading').classList.remove('hidden');
+                verify(code);
+            }
+        }
+
+        function reset() {
+            window.location.reload();
+        }
+
+        function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        // Auto-verify on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            const code = getQueryParam('code') || getCodeFromPath();
+            if (code) {
+                verify(code);
+            } else {
+                showError('No code found', 'No verification code was provided. You can enter it manually.');
+            }
+        });
+
+        // Allow Enter key in manual input
+        document.getElementById('manualCode')?.addEventListener('keydown', e => {
+            if (e.key === 'Enter') verifyManual();
+        });
+    </script>
+</body>
+</html>

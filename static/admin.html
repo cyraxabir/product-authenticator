@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Authentication - Admin Panel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #1a1a2e; }
+        .header { background: #1a1a2e; color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 1.25rem; }
+        .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: white; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #1a1a2e; border-bottom: 2px solid #e8e8e8; padding-bottom: 0.5rem; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 0.75rem; }
+        .form-group label { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; color: #555; }
+        .form-group input, .form-group select { padding: 0.6rem 0.75rem; border: 1.5px solid #ddd; border-radius: 8px; font-size: 0.95rem; outline: none; transition: border 0.2s; }
+        .form-group input:focus, .form-group select:focus { border-color: #4361ee; }
+        .btn { padding: 0.6rem 1.5rem; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: #4361ee; color: white; }
+        .btn-primary:hover { background: #3a56d4; }
+        .btn-success { background: #2ec4b6; color: white; }
+        .btn-success:hover { background: #25a99d; }
+        .btn-danger { background: #e63946; color: white; }
+        .btn-danger:hover { background: #c5303c; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .alert { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
+        th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        th { background: #f8f9fa; font-weight: 600; color: #555; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 0.75rem; }
+        .stat-box { text-align: center; padding: 1rem; border-radius: 8px; background: #f8f9fa; }
+        .stat-box .num { font-size: 1.5rem; font-weight: 700; }
+        .stat-box .label { font-size: 0.75rem; color: #777; margin-top: 0.25rem; }
+        .tab-bar { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+        .tab { padding: 0.5rem 1.25rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; background: #e8e8e8; color: #555; border: none; }
+        .tab.active { background: #4361ee; color: white; }
+        .hidden { display: none !important; }
+        .toast { position: fixed; bottom: 2rem; right: 2rem; padding: 1rem 1.5rem; border-radius: 8px; color: white; font-weight: 600; z-index: 999; animation: slideIn 0.3s ease; }
+        .toast-success { background: #2ec4b6; }
+        .toast-error { background: #e63946; }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .inline-flex { display: flex; gap: 0.5rem; align-items: center; }
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+        .badge-exported { background: #d4edda; color: #155724; }
+        .info-note { background: #fff3cd; color: #856404; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-top: 0.75rem; border: 1px solid #ffeeba; }
+        .hint { font-size: 0.78rem; color: #888; margin-top: 0.2rem; }
+        .chart-container { min-height: 200px; margin-top: 0.75rem; }
+        .bar-chart { display: flex; align-items: flex-end; gap: 2px; height: 180px; padding: 0.5rem 0; }
+        .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+        .bar { width: 100%; background: #4361ee; border-radius: 3px 3px 0 0; transition: height 0.3s ease; position: relative; }
+        .bar:hover { background: #3a56d4; }
+        .bar-label { font-size: 0.65rem; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-align: center; }
+        .bar-value { font-size: 0.7rem; font-weight: 600; color: #333; }
+        .bar-chart-h { display: flex; flex-direction: column; gap: 8px; }
+        .bar-h-row { display: flex; align-items: center; gap: 0.75rem; }
+        .bar-h-label { width: 120px; font-size: 0.8rem; color: #555; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-h-track { flex: 1; height: 24px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+        .bar-h-fill { height: 100%; background: #4361ee; border-radius: 4px; transition: width 0.5s ease; display: flex; align-items: center; padding-left: 8px; }
+        .bar-h-fill span { font-size: 0.75rem; font-weight: 600; color: white; }
+        .rate-bar { height: 8px; background: #e8e8e8; border-radius: 4px; overflow: hidden; }
+        .rate-fill { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+        .rate-high { background: #2e7d32; }
+        .rate-mid { background: #f9a825; }
+        .rate-low { background: #e65100; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Product Authentication - Admin</h1>
+        <div class="inline-flex" id="headerRight">
+            <button class="btn btn-sm" style="background:#4361ee;color:white;padding:0.4rem 0.8rem;font-size:0.8rem" onclick="showLogin()">Login</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Login (shown by default, hidden after auth) -->
+        <div id="loginModal" class="card">
+            <h2>Admin Login</h2>
+            <p style="font-size:0.85rem;color:#777;margin-bottom:1rem">Enter your API key to access the admin panel.</p>
+            <div id="loginAlert"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>API Key</label>
+                    <input type="password" id="apiKeyInput" placeholder="Enter your API key" onkeydown="if(event.key==='Enter')doLogin()">
+                </div>
+                <div class="form-group" style="justify-content:flex-end">
+                    <button class="btn btn-primary" onclick="doLogin()" id="loginBtn">Login</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Panel (hidden until authenticated) -->
+        <div id="mainPanel" class="hidden">
+            <div class="tab-bar">
+                <button class="tab active" onclick="showTab('products', this)">Products</button>
+                <button class="tab" onclick="showTab('batches', this)">Batches</button>
+                <button class="tab" onclick="showTab('stats', this)">Stats</button>
+                <button class="tab" onclick="showTab('sales', this)">Sales</button>
+            </div>
+
+            <!-- Products Tab -->
+            <div id="tab-products">
+                <div class="card">
+                    <h2>Create Product</h2>
+                    <div id="productAlert"></div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Product Name</label>
+                            <input type="text" id="prodName" placeholder="e.g. Premium Widget">
+                        </div>
+                        <div class="form-group">
+                            <label>SKU</label>
+                            <input type="text" id="prodSku" placeholder="e.g. PW-001">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Category (optional)</label>
+                            <input type="text" id="prodCategory" placeholder="e.g. Electronics">
+                        </div>
+                        <div class="form-group" style="justify-content:flex-end">
+                            <button class="btn btn-primary" onclick="createProduct()">Create Product</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>Products</h2>
+                    <table>
+                        <thead><tr><th>Name</th><th>SKU</th><th>Category</th></tr></thead>
+                        <tbody id="productsTable"><tr><td colspan="3" style="color:#999">No products yet</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Batches Tab -->
+            <div id="tab-batches" class="hidden">
+                <div class="card">
+                    <h2>Create Batch &amp; Generate Codes + QR</h2>
+                    <div id="batchAlert"></div>
+                    <div class="info-note">Download contains a ZIP with QR code images and codes.csv. Codes cannot be re-downloaded after creation.</div>
+                    <div class="form-row" style="margin-top:1rem">
+                        <div class="form-group">
+                            <label>Product</label>
+                            <select id="batchProduct"><option value="">Select product...</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Batch Number</label>
+                            <input type="text" id="batchNumber" placeholder="e.g. BATCH-2026-001">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Manufacture Date</label>
+                            <input type="date" id="batchDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input type="number" id="batchQty" min="1" max="100000" value="100">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Code Prefix / Salt</label>
+                            <input type="text" id="codePrefix" placeholder="e.g. WIDGETS" maxlength="16" style="text-transform:uppercase">
+                            <span class="hint">2-16 alphanumeric chars. Each code will be: PREFIX + random_token</span>
+                        </div>
+                        <div class="form-group">
+                            <label>QR Base URL</label>
+                            <input type="text" id="qrBaseUrl" placeholder="e.g. https://yourdomain.com/scan">
+                            <span class="hint">QR codes will encode: base_url/PREFIX.token</span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="justify-content:flex-end">
+                            <button class="btn btn-success" onclick="createBatch()" id="createBatchBtn">Generate Codes + QR &amp; Download ZIP</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>Batch History</h2>
+                    <div id="batchHistoryNote" class="info-note hidden">Codes and QR images are only available at batch creation time. Re-download is not permitted.</div>
+                    <table>
+                        <thead><tr><th>Batch #</th><th>Product</th><th>Prefix</th><th>Qty</th><th>Date</th><th>Status</th></tr></thead>
+                        <tbody id="batchesTable"><tr><td colspan="6" style="color:#999">No batches yet</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Stats Tab -->
+            <div id="tab-stats" class="hidden">
+                <div class="card">
+                    <h2>Batch Scan Statistics</h2>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Select Batch</label>
+                            <select id="statsBatch" onchange="loadStats()"><option value="">Select batch...</option></select>
+                        </div>
+                    </div>
+                    <div id="statsResults" class="hidden">
+                        <div class="stats-grid">
+                            <div class="stat-box"><div class="num" id="statTotal">0</div><div class="label">Total Codes</div></div>
+                            <div class="stat-box" style="background:#d4edda"><div class="num" id="statGenuine" style="color:#155724">0</div><div class="label">Genuine Scans</div></div>
+                            <div class="stat-box" style="background:#fff3cd"><div class="num" id="statUsed" style="color:#856404">0</div><div class="label">Already Used</div></div>
+                            <div class="stat-box" style="background:#f8d7da"><div class="num" id="statInvalid" style="color:#721c24">0</div><div class="label">Invalid Attempts</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sales Tab -->
+            <div id="tab-sales" class="hidden">
+                <!-- Summary Cards -->
+                <div class="stats-grid" style="margin-bottom:1.5rem">
+                    <div class="stat-box" style="background:#e8f5e9"><div class="num" id="saleTotalProducts" style="color:#2e7d32">0</div><div class="label">Products</div></div>
+                    <div class="stat-box" style="background:#e3f2fd"><div class="num" id="saleTotalVerified" style="color:#1565c0">0</div><div class="label">Total Verified</div></div>
+                    <div class="stat-box" style="background:#fff3e0"><div class="num" id="saleVerifiedToday" style="color:#e65100">0</div><div class="label">Verified Today</div></div>
+                    <div class="stat-box" style="background:#f3e5f5"><div class="num" id="saleRate" style="color:#7b1fa2">0%</div><div class="label">Verification Rate</div></div>
+                </div>
+
+                <!-- Timeline Chart -->
+                <div class="card">
+                    <h2>Genuine Verifications Over Time</h2>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Period</label>
+                            <select id="salesPeriod" onchange="loadSales()">
+                                <option value="7">Last 7 days</option>
+                                <option value="30" selected>Last 30 days</option>
+                                <option value="90">Last 90 days</option>
+                                <option value="365">Last year</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="timelineChart" class="chart-container"></div>
+                    <div id="timelineEmpty" class="hidden" style="text-align:center;color:#999;padding:2rem">No verification data yet</div>
+                </div>
+
+                <!-- By Product -->
+                <div class="card">
+                    <h2>Verifications by Product</h2>
+                    <div id="productChart" class="chart-container"></div>
+                    <div id="productEmpty" class="hidden" style="text-align:center;color:#999;padding:2rem">No data</div>
+                </div>
+
+                <!-- By Batch -->
+                <div class="card">
+                    <h2>Verifications by Batch</h2>
+                    <table>
+                        <thead><tr><th>Batch</th><th>Product</th><th>Verified</th><th>Total</th><th>Rate</th></tr></thead>
+                        <tbody id="batchSalesTable"><tr><td colspan="5" style="color:#999">No data</td></tr></tbody>
+                    </table>
+                </div>
+
+                <!-- Recent Scans -->
+                <div class="card">
+                    <h2>Recent Genuine Scans</h2>
+                    <table>
+                        <thead><tr><th>Product</th><th>Batch</th><th>Time</th></tr></thead>
+                        <tbody id="recentScansTable"><tr><td colspan="3" style="color:#999">No scans yet</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script>
+        let API_KEY = '';
+        let TENANT_NAME = '';
+        let BASE = window.location.origin;
+
+        // --- AUTH GATE ---
+        function showLogin() {
+            document.getElementById('mainPanel').classList.add('hidden');
+            document.getElementById('loginModal').classList.remove('hidden');
+            document.getElementById('apiKeyInput').focus();
+        }
+
+        async function doLogin() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            if (!key) return showAlert('loginAlert', 'Please enter an API key', 'error');
+
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true; btn.textContent = 'Verifying...';
+
+            try {
+                const r = await fetch(BASE + '/admin/me', {
+                    headers: { 'X-API-Key': key }
+                });
+                if (!r.ok) {
+                    const err = await r.json().catch(() => ({}));
+                    throw new Error(err.detail || 'Invalid API key');
+                }
+                const data = await r.json();
+                API_KEY = key;
+                TENANT_NAME = data.tenant_name;
+                localStorage.setItem('admin_api_key', API_KEY);
+
+                document.getElementById('loginModal').classList.add('hidden');
+                document.getElementById('mainPanel').classList.remove('hidden');
+                document.getElementById('headerRight').innerHTML =
+                    `<span style="font-size:0.85rem;opacity:0.8">${esc(TENANT_NAME)}</span>
+                     <button class="btn btn-sm btn-danger" style="padding:0.4rem 0.8rem;font-size:0.8rem" onclick="doLogout()">Logout</button>`;
+
+                loadProducts();
+                loadBatches();
+            } catch (e) {
+                showAlert('loginAlert', e.message, 'error');
+                localStorage.removeItem('admin_api_key');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Login';
+            }
+        }
+
+        function doLogout() {
+            API_KEY = '';
+            TENANT_NAME = '';
+            localStorage.removeItem('admin_api_key');
+            document.getElementById('mainPanel').classList.add('hidden');
+            document.getElementById('headerRight').innerHTML =
+                `<button class="btn btn-sm" style="background:#4361ee;color:white;padding:0.4rem 0.8rem;font-size:0.8rem" onclick="showLogin()">Login</button>`;
+            showLogin();
+        }
+
+        // --- TABS ---
+        function showTab(name, el) {
+            document.querySelectorAll('[id^="tab-"]').forEach(e => e.classList.add('hidden'));
+            document.getElementById('tab-' + name).classList.remove('hidden');
+            document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
+            if (el) el.classList.add('active');
+            if (name === 'batches') { loadProducts(); loadBatches(); }
+            if (name === 'stats') { loadBatches(); }
+            if (name === 'sales') { loadSales(); }
+        }
+
+        // --- API HELPERS ---
+        function headers() { return { 'Content-Type': 'application/json', 'X-API-Key': API_KEY }; }
+
+        async function api(method, path, body) {
+            const opts = { method, headers: headers() };
+            if (body) opts.body = JSON.stringify(body);
+            const r = await fetch(BASE + path, opts);
+            if (r.status === 401) { doLogout(); throw new Error('Session expired. Please login again.'); }
+            if (!r.ok) {
+                const err = await r.json().catch(() => ({ detail: 'Request failed' }));
+                throw new Error(err.detail || r.statusText);
+            }
+            return r;
+        }
+
+        // --- PRODUCTS ---
+        async function createProduct() {
+            const name = document.getElementById('prodName').value.trim();
+            const sku = document.getElementById('prodSku').value.trim();
+            const category = document.getElementById('prodCategory').value.trim() || null;
+            if (!name || !sku) return showAlert('productAlert', 'Fill in name and SKU', 'error');
+            try {
+                const r = await api('POST', '/admin/products', { name, sku, category });
+                const p = await r.json();
+                showAlert('productAlert', `Product "${p.name}" created`, 'success');
+                document.getElementById('prodName').value = '';
+                document.getElementById('prodSku').value = '';
+                document.getElementById('prodCategory').value = '';
+                loadProducts();
+            } catch (e) { showAlert('productAlert', e.message, 'error'); }
+        }
+
+        async function loadProducts() {
+            try {
+                const r = await api('GET', '/admin/products');
+                const products = await r.json();
+                const tbody = document.getElementById('productsTable');
+                const sel = document.getElementById('batchProduct');
+                if (!products.length) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="color:#999">No products yet</td></tr>';
+                    sel.innerHTML = '<option value="">No products available</option>';
+                    return;
+                }
+                tbody.innerHTML = '';
+                sel.innerHTML = '<option value="">Select product...</option>';
+                products.forEach(p => {
+                    tbody.innerHTML += `<tr><td>${esc(p.name)}</td><td>${esc(p.sku)}</td><td>${esc(p.category || '-')}</td></tr>`;
+                    sel.innerHTML += `<option value="${p.id}">${esc(p.name)} (${esc(p.sku)})</option>`;
+                });
+            } catch (e) { if (e.message !== 'Session expired. Please login again.') console.error(e); }
+        }
+
+        // --- BATCHES ---
+        async function createBatch() {
+            const product_id = document.getElementById('batchProduct').value;
+            const batch_number = document.getElementById('batchNumber').value.trim();
+            const manufacture_date = document.getElementById('batchDate').value;
+            const quantity = parseInt(document.getElementById('batchQty').value);
+            const code_prefix = document.getElementById('codePrefix').value.trim();
+            const base_url = document.getElementById('qrBaseUrl').value.trim() || window.location.origin + '/scan';
+
+            if (!product_id || !batch_number || !manufacture_date || !quantity || !code_prefix) {
+                return showAlert('batchAlert', 'Fill in all fields including Code Prefix', 'error');
+            }
+            if (!/^[A-Za-z0-9]{2,16}$/.test(code_prefix)) {
+                return showAlert('batchAlert', 'Code Prefix must be 2-16 alphanumeric characters', 'error');
+            }
+
+            const btn = document.getElementById('createBatchBtn');
+            btn.disabled = true; btn.textContent = 'Generating...';
+            try {
+                const params = new URLSearchParams({ base_url });
+                const r = await fetch(`${BASE}/admin/batches?${params}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
+                    body: JSON.stringify({ product_id, batch_number, manufacture_date, quantity, code_prefix: code_prefix.toUpperCase() })
+                });
+                if (r.status === 401) { doLogout(); throw new Error('Session expired. Please login again.'); }
+                if (!r.ok) {
+                    const err = await r.json().catch(() => ({ detail: 'Failed' }));
+                    throw new Error(err.detail);
+                }
+                const blob = await r.blob();
+                const disp = r.headers.get('Content-Disposition') || '';
+                const filename = disp.match(/filename="?(.+?)"?$/)?.[1] || 'codes_qr.zip';
+                downloadBlob(blob, filename);
+                showAlert('batchAlert', `Batch created. Downloaded ${filename}`, 'success');
+                document.getElementById('batchNumber').value = '';
+                document.getElementById('codePrefix').value = '';
+                loadBatches();
+            } catch (e) {
+                showAlert('batchAlert', e.message, 'error');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Generate Codes + QR & Download ZIP';
+            }
+        }
+
+        async function loadBatches() {
+            try {
+                const r = await api('GET', '/admin/batches');
+                const batches = await r.json();
+                const tbody = document.getElementById('batchesTable');
+                const sel = document.getElementById('statsBatch');
+                if (!batches.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="color:#999">No batches yet</td></tr>';
+                    sel.innerHTML = '<option value="">No batches available</option>';
+                    return;
+                }
+                tbody.innerHTML = '';
+                sel.innerHTML = '<option value="">Select batch...</option>';
+                batches.forEach(b => {
+                    tbody.innerHTML += `<tr>
+                        <td>${esc(b.batch_number)}</td>
+                        <td>${esc(b.product_name)}</td>
+                        <td><strong>${esc(b.code_prefix)}</strong></td>
+                        <td>${b.quantity}</td>
+                        <td>${b.manufacture_date}</td>
+                        <td><span class="badge badge-exported">Generated</span></td>
+                    </tr>`;
+                    sel.innerHTML += `<option value="${b.id}">${esc(b.batch_number)} - ${esc(b.product_name)} [${esc(b.code_prefix)}] (${b.quantity} codes)</option>`;
+                });
+                document.getElementById('batchHistoryNote').classList.remove('hidden');
+            } catch (e) { if (e.message !== 'Session expired. Please login again.') console.error(e); }
+        }
+
+        // --- STATS ---
+        async function loadStats() {
+            const batchId = document.getElementById('statsBatch').value;
+            if (!batchId) { document.getElementById('statsResults').classList.add('hidden'); return; }
+            try {
+                const r = await api('GET', `/admin/batches/${batchId}/stats`);
+                const s = await r.json();
+                document.getElementById('statTotal').textContent = s.total_codes;
+                document.getElementById('statGenuine').textContent = s.genuine;
+                document.getElementById('statUsed').textContent = s.already_used;
+                document.getElementById('statInvalid').textContent = s.invalid;
+                document.getElementById('statsResults').classList.remove('hidden');
+            } catch (e) { showToast(e.message, 'error'); }
+        }
+
+        // --- SALES ---
+        async function loadSales() {
+            const days = document.getElementById('salesPeriod').value;
+            await Promise.all([loadSalesSummary(), loadSalesTimeline(days), loadSalesByProduct(days), loadSalesByBatch(days), loadRecentScans()]);
+        }
+
+        async function loadSalesSummary() {
+            try {
+                const r = await api('GET', '/admin/sales/summary');
+                const s = await r.json();
+                document.getElementById('saleTotalProducts').textContent = s.total_products;
+                document.getElementById('saleTotalVerified').textContent = s.total_verified;
+                document.getElementById('saleVerifiedToday').textContent = s.verified_today;
+                document.getElementById('saleRate').textContent = s.verification_rate + '%';
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadSalesTimeline(days) {
+            try {
+                const r = await api('GET', `/admin/sales/timeline?days=${days}`);
+                const data = await r.json();
+                const container = document.getElementById('timelineChart');
+                const empty = document.getElementById('timelineEmpty');
+                if (!data.length) { container.innerHTML = ''; empty.classList.remove('hidden'); return; }
+                empty.classList.add('hidden');
+
+                const max = Math.max(...data.map(d => d.count), 1);
+                const barHeight = 160;
+                let html = '<div class="bar-chart">';
+                data.forEach(d => {
+                    const h = Math.max((d.count / max) * barHeight, 4);
+                    const label = d.date.slice(5);
+                    html += `<div class="bar-col">
+                        <div class="bar-value">${d.count}</div>
+                        <div class="bar" style="height:${h}px" title="${d.date}: ${d.count}"></div>
+                        <div class="bar-label">${label}</div>
+                    </div>`;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadSalesByProduct(days) {
+            try {
+                const r = await api('GET', `/admin/sales/by-product?days=${days}`);
+                const data = await r.json();
+                const container = document.getElementById('productChart');
+                const empty = document.getElementById('productEmpty');
+                if (!data.length) { container.innerHTML = ''; empty.classList.remove('hidden'); return; }
+                empty.classList.add('hidden');
+
+                const max = Math.max(...data.map(d => d.count), 1);
+                let html = '<div class="bar-chart-h">';
+                data.forEach(d => {
+                    const w = Math.max((d.count / max) * 100, 5);
+                    html += `<div class="bar-h-row">
+                        <div class="bar-h-label" title="${esc(d.product)} (${esc(d.sku)})">${esc(d.product)}</div>
+                        <div class="bar-h-track"><div class="bar-h-fill" style="width:${w}%"><span>${d.count}</span></div></div>
+                    </div>`;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadSalesByBatch(days) {
+            try {
+                const r = await api('GET', `/admin/sales/by-batch?days=${days}`);
+                const data = await r.json();
+                const tbody = document.getElementById('batchSalesTable');
+                if (!data.length) { tbody.innerHTML = '<tr><td colspan="5" style="color:#999">No data</td></tr>'; return; }
+                tbody.innerHTML = data.map(d => {
+                    const rateClass = d.rate >= 50 ? 'rate-high' : d.rate >= 20 ? 'rate-mid' : 'rate-low';
+                    return `<tr>
+                        <td>${esc(d.batch)}</td>
+                        <td>${esc(d.product)}</td>
+                        <td>${d.scanned}</td>
+                        <td>${d.total_codes}</td>
+                        <td style="width:120px">
+                            <div style="display:flex;align-items:center;gap:6px">
+                                <div class="rate-bar" style="flex:1"><div class="rate-fill ${rateClass}" style="width:${d.rate}%"></div></div>
+                                <span style="font-size:0.8rem;font-weight:600">${d.rate}%</span>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadRecentScans() {
+            try {
+                const r = await api('GET', '/admin/sales/recent?limit=15');
+                const data = await r.json();
+                const tbody = document.getElementById('recentScansTable');
+                if (!data.length) { tbody.innerHTML = '<tr><td colspan="3" style="color:#999">No scans yet</td></tr>'; return; }
+                tbody.innerHTML = data.map(d =>
+                    `<tr><td>${esc(d.product)}</td><td>${esc(d.batch)}</td><td>${new Date(d.time).toLocaleString()}</td></tr>`
+                ).join('');
+            } catch (e) { console.error(e); }
+        }
+
+        // --- UTILS ---
+        function downloadBlob(blob, name) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function showAlert(id, msg, type) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.innerHTML = `<div class="alert alert-${type}">${esc(msg)}</div>`;
+            setTimeout(() => el.innerHTML = '', 8000);
+        }
+
+        function showToast(msg, type) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.className = `toast toast-${type}`;
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        // --- INIT: check stored key, but always verify before showing panel ---
+        (async function init() {
+            const stored = localStorage.getItem('admin_api_key');
+            if (stored) {
+                document.getElementById('apiKeyInput').value = stored;
+                await doLogin();
+            }
+            // If not logged in, loginModal stays visible (mandatory gate)
+        })();
+    </script>
+</body>
+</html>
