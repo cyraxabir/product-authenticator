@@ -8,7 +8,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ./authenticator-data:/var/lib/postgresql/data
+      - ../authenticator-data:/var/lib/postgresql/data
     command: >
       postgres
       -c shared_buffers=256MB
@@ -56,7 +56,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - .:/app
+      - ..:/app
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --loop uvloop --http httptools"
     deploy:
       resources:
@@ -78,7 +78,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - .:/app
+      - ..:/app
     command: uvicorn app.scan_app:app --host 0.0.0.0 --port 9000 --workers 2 --loop uvloop --http httptools
     deploy:
       resources:
