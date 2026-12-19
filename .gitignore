@@ -13,3 +13,4 @@ venv/
 htmlcov/
 alembic/versions/*.pyc
 *.log
+authenticator-data/
